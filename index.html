@@ -49,7 +49,7 @@
       margin: 0;
       min-height: 100vh;
       min-height: 100dvh;
-      font-family: 'Cairo', 'Tajawal', system-ui, -apple-system, sans-serif;
+      font-family: 'Cairo', 'Tajawal', 'Apple Color Emoji', system-ui, -apple-system, sans-serif;
       color: var(--pearl);
       direction: rtl;
       overflow-x: hidden;
@@ -1041,8 +1041,12 @@
     }
 
     .celeb-hearts-row {
-      font-size: clamp(1.4rem, 5vw, 2rem);
-      letter-spacing: 0.35em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      font-size: clamp(1.7rem, 6vw, 2.5rem);
+      letter-spacing: 0;
       margin-bottom: 26px;
       animation: celebTextRise 1.2s var(--ease-luxury) 0.45s both;
     }
@@ -1294,6 +1298,27 @@
       background-clip: text;
       color: transparent;
       animation: shimmerFlow 4s linear infinite;
+    }
+
+    /* Authentic iPhone (Apple Color Emoji) Inline Images */
+    .apple-emoji {
+      display: inline-block;
+      width: 1.24em;
+      height: 1.24em;
+      vertical-align: -0.24em;
+      margin: 0 0.08em;
+      object-fit: contain;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.22));
+    }
+
+    .sig-heart .apple-emoji {
+      width: 1.28em;
+      height: 1.28em;
+      vertical-align: middle;
+      margin: 0;
     }
 
     /* Responsive Tweaks for Tablets & Larger Screens */
@@ -1551,6 +1576,101 @@
           // Ignore on unsupported devices
         }
       }
+
+      /* -----------------------------------------
+         Authentic iPhone (Apple Color Emoji) Renderer
+      ----------------------------------------- */
+      const APPLE_EMOJI_CDN = 'https://cdn.jsdelivr.net/npm/emoji-datasource-apple/img/apple/64/';
+      const APPLE_EMOJI_MAP = {
+        '❤️': '2764-fe0f',
+        '❤': '2764-fe0f',
+        '✨': '2728',
+        '💛': '1f49b',
+        '🌹': '1f339',
+        '😉': '1f609',
+        '🗓️': '1f5d3-fe0f',
+        '🗓': '1f5d3-fe0f',
+        '🤍': '1f90d',
+        '😂': '1f602',
+        '💌': '1f48c',
+        '⬇️': '2b07-fe0f',
+        '⬇': '2b07-fe0f',
+        '🎆': '1f386',
+        '🔄': '1f504'
+      };
+
+      const emojiKeys = Object.keys(APPLE_EMOJI_MAP).sort((a, b) => b.length - a.length);
+      const escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const APPLE_EMOJI_REGEX = new RegExp(emojiKeys.map(escapeRegExp).join('|'), 'g');
+
+      function renderAppleEmojis(root) {
+        if (!root) return;
+        const walker = document.createTreeWalker(
+          root,
+          NodeFilter.SHOW_TEXT,
+          {
+            acceptNode: function (node) {
+              const parent = node.parentNode;
+              if (!parent) return NodeFilter.FILTER_REJECT;
+              const tag = parent.nodeName;
+              if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TITLE') {
+                return NodeFilter.FILTER_REJECT;
+              }
+              APPLE_EMOJI_REGEX.lastIndex = 0;
+              return APPLE_EMOJI_REGEX.test(node.nodeValue)
+                ? NodeFilter.FILTER_ACCEPT
+                : NodeFilter.FILTER_SKIP;
+            }
+          }
+        );
+
+        const textNodes = [];
+        let current;
+        while ((current = walker.nextNode())) {
+          textNodes.push(current);
+        }
+
+        textNodes.forEach((node) => {
+          const text = node.nodeValue;
+          const frag = document.createDocumentFragment();
+          let lastIdx = 0;
+          APPLE_EMOJI_REGEX.lastIndex = 0;
+          let match;
+
+          while ((match = APPLE_EMOJI_REGEX.exec(text)) !== null) {
+            if (match.index > lastIdx) {
+              frag.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
+            }
+            const glyph = match[0];
+            const code = APPLE_EMOJI_MAP[glyph];
+            const img = document.createElement('img');
+            img.className = 'apple-emoji';
+            img.src = APPLE_EMOJI_CDN + code + '.png';
+            img.alt = glyph;
+            img.decoding = 'async';
+            img.draggable = false;
+            img.onerror = function () {
+              this.replaceWith(document.createTextNode(glyph));
+            };
+            frag.appendChild(img);
+            lastIdx = match.index + glyph.length;
+          }
+
+          if (lastIdx < text.length) {
+            frag.appendChild(document.createTextNode(text.slice(lastIdx)));
+          }
+          node.parentNode.replaceChild(frag, node);
+        });
+      }
+
+      function setFeedback(el, text, className) {
+        if (!el) return;
+        el.textContent = text;
+        el.className = className;
+        renderAppleEmojis(el);
+      }
+
+      renderAppleEmojis(document.body);
 
       /* -----------------------------------------
          Unified High-Performance Canvas Engine
@@ -2209,8 +2329,7 @@
           btn.classList.add('correct');
           q1Buttons.forEach((b) => (b.disabled = true));
 
-          q1Feedback.textContent = 'فدوة لهل اختيار الصحيح 😂❤️';
-          q1Feedback.className = 'feedback-box success show';
+          setFeedback(q1Feedback, 'فدوة لهل اختيار الصحيح 😂❤️', 'feedback-box success show');
 
           burstFromElement(btn, {
             count: 46,
@@ -2245,8 +2364,7 @@
             btn.classList.add('correct');
             q2Buttons.forEach((b) => (b.disabled = true));
 
-            q2Feedback.textContent = 'عفيه عليج يا شاطرة شلون ما تنسين أحلى يوم ❤️';
-            q2Feedback.className = 'feedback-box success show';
+            setFeedback(q2Feedback, 'عفيه عليج يا شاطرة شلون ما تنسين أحلى يوم ❤️', 'feedback-box success show');
 
             burstFromElement(btn, {
               count: 48,
@@ -2263,8 +2381,7 @@
             vibrate([40, 30, 40]);
             shakeCard(q2Card);
             btn.classList.add('wrong');
-            q2Feedback.textContent = 'هااا نسيتي؟ جربي مرة ثانية يا كسلانة 😂';
-            q2Feedback.className = 'feedback-box error show';
+            setFeedback(q2Feedback, 'هااا نسيتي؟ جربي مرة ثانية يا كسلانة 😂', 'feedback-box error show');
             setTimeout(() => btn.classList.remove('wrong'), 750);
           }
         });
@@ -2310,12 +2427,10 @@
             vibrate([40, 30, 40]);
             shakeCard(q3Card);
             btn.classList.add('wrong');
-            if (color === 'pink') {
-              q3Feedback.textContent = 'حلو الوردي مثلج بس مو هذا لوني المفضل 😉 جربي مرة ثانية!';
-            } else {
-              q3Feedback.textContent = 'لاا مو بنفسجي يا حلوة 😂 فكري زين وجربي مرة ثانية!';
-            }
-            q3Feedback.className = 'feedback-box error show';
+            const msg = color === 'pink'
+              ? 'حلو الوردي مثلج بس مو هذا لوني المفضل 😉 جربي مرة ثانية!'
+              : 'لاا مو بنفسجي يا حلوة 😂 فكري زين وجربي مرة ثانية!';
+            setFeedback(q3Feedback, msg, 'feedback-box error show');
             setTimeout(() => btn.classList.remove('wrong'), 750);
           }
         });
